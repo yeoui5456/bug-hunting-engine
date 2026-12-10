@@ -1,0 +1,150 @@
+{
+  "engine_name": "Autonomous Deep Bug Hunting Engine",
+  "version": "2.0.0",
+  "total_rounds": 10,
+  "default_profile": "precision_first",
+  "default_provider": "auto",
+  "default_target": "examples/sample_buggy_repo",
+  "include_subdirs": [],
+  "include_extensions": [".py", ".js", ".ts", ".jsx", ".tsx", ".html"],
+  "exclude_dirs": [
+    ".git",
+    ".venv",
+    "venv",
+    "node_modules",
+    "__pycache__",
+    ".pytest_cache",
+    "dist",
+    "build",
+    "data",
+    "logs",
+    "tmp",
+    "backups"
+  ],
+  "exclude_files": ["package-lock.json", "yarn.lock"],
+  "strict_isolation": {
+    "share_chat_history": false,
+    "share_cot_reasoning": false,
+    "cache_prompt": false,
+    "erase_llama_slot_between_calls": true,
+    "store_api_responses": false
+  },
+  "llama_server_exe": "",
+  "oxlint_bin": "",
+  "jscpd_bin": "",
+  "api_providers": {
+    "openai": {
+      "base_url": "",
+      "model": "gpt-4o-mini",
+      "tier_models": {
+        "fast_2b": "gpt-4o-mini",
+        "precision_9b": "gpt-4o",
+        "synthesis_36b": "gpt-4o"
+      },
+      "ctx_size": 32768,
+      "request_timeout_sec": 120,
+      "max_retries": 3
+    },
+    "anthropic": {
+      "base_url": "https://api.anthropic.com",
+      "model": "claude-sonnet-4-5",
+      "tier_models": {
+        "fast_2b": "claude-haiku-4-5",
+        "precision_9b": "claude-sonnet-4-5",
+        "synthesis_36b": "claude-sonnet-4-5"
+      },
+      "ctx_size": 100000,
+      "request_timeout_sec": 120,
+      "max_retries": 3
+    },
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com",
+      "model": "gemini-2.5-flash",
+      "tier_models": {
+        "fast_2b": "gemini-2.5-flash",
+        "precision_9b": "gemini-2.5-pro",
+        "synthesis_36b": "gemini-2.5-pro"
+      },
+      "ctx_size": 128000,
+      "request_timeout_sec": 120,
+      "max_retries": 3
+    }
+  },
+  "tiers": {
+    "fast_2b": {
+      "label": "Fast Wide Sweep (2B-7B Local)",
+      "llama_server_exe": "",
+      "extra_env_paths": [],
+      "model_path": "",
+      "env_model_var": "BUGHUNTER_MODEL_FAST",
+      "fallback_models": [],
+      "host": "127.0.0.1",
+      "port": 11436,
+      "ngl": 99,
+      "ctx_size": 16384,
+      "max_tokens": 1200,
+      "temperature": 0.1,
+      "request_timeout_sec": 120,
+      "max_retries": 3,
+      "extra_args": [
+        "--no-cache-prompt",
+        "-fa", "on",
+        "-sps", "0.0",
+        "--reasoning", "off",
+        "--reasoning-budget", "0"
+      ]
+    },
+    "precision_9b": {
+      "label": "Deep Precision Hunt (9B+ Local)",
+      "llama_server_exe": "",
+      "extra_env_paths": [],
+      "model_path": "",
+      "env_model_var": "BUGHUNTER_MODEL_PRECISION",
+      "host": "127.0.0.1",
+      "port": 11436,
+      "ngl": 99,
+      "ctx_size": 8192,
+      "max_tokens": 1400,
+      "temperature": 0.08,
+      "request_timeout_sec": 180,
+      "max_retries": 3,
+      "extra_args": [
+        "--no-cache-prompt",
+        "--no-cache-idle-slots",
+        "-fa", "on",
+        "-ctk", "q8_0",
+        "-ctv", "q8_0",
+        "-sps", "0.0",
+        "--reasoning", "off",
+        "--reasoning-budget", "0"
+      ]
+    },
+    "synthesis_36b": {
+      "label": "Final Synthesis (Large MoE / Reasoning)",
+      "llama_server_exe": "",
+      "extra_env_paths": [],
+      "model_path": "",
+      "env_model_var": "BUGHUNTER_MODEL_SYNTHESIS",
+      "fallback_models": [],
+      "host": "127.0.0.1",
+      "port": 11436,
+      "ngl": 99,
+      "ctx_size": 16384,
+      "max_tokens": 3500,
+      "temperature": 0.1,
+      "request_timeout_sec": 300,
+      "max_retries": 3,
+      "extra_args": [
+        "--no-cache-prompt",
+        "--no-cache-idle-slots",
+        "-fa", "on",
+        "-ctk", "q8_0",
+        "-ctv", "q8_0",
+        "--cpu-moe",
+        "-sps", "0.0",
+        "--reasoning", "off",
+        "--reasoning-budget", "0"
+      ]
+    }
+  }
+}

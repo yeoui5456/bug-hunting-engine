@@ -1,0 +1,128 @@
+{
+  "rounds": [
+    {
+      "round": 1,
+      "tier": "fast_2b",
+      "perspective": "전체 프로젝트 최초 버그 탐색 (Fast Wide Sweep)",
+      "mode": "initial",
+      "focus_areas": [
+        "일반적인 소프트웨어 버그 (KeyError, TypeError, AttributeError, ZeroDivision)",
+        "함수 및 메서드의 잘못된 동작과 API 페이지네이션/슬라이싱 오류",
+        "예외 처리 누락 및 정적 텔레메트리 이상 신호",
+        "리소스 누수 (파일/HTTP/SQLite 미종료)"
+      ]
+    },
+    {
+      "round": 2,
+      "tier": "precision_9b",
+      "perspective": "기존 발견 사항의 심층 확장 및 적대적 반증",
+      "mode": "expand_and_refute",
+      "focus_areas": [
+        "01.md 기록 버그의 근본 원인 및 동일 패턴 연쇄 탐색",
+        "01.md가 다루지 않은 모듈/함수 사각지대 탐색",
+        "01.md 후보의 실제 발생 가능성 검증 및 오탐 반증",
+        "01.md에 없는 신규 버그 발굴"
+      ]
+    },
+    {
+      "round": 3,
+      "tier": "precision_9b",
+      "perspective": "논리적 결함 및 상태 전이",
+      "mode": "iterative",
+      "focus_areas": [
+        "상태 머신/레짐 전환/트레이딩 시그널 분기 조건 오류",
+        "캐시 무효화·stale 데이터 fallback 로직 결함",
+        "가변 기본값, 정렬 방향, 단위/스케일 불일치",
+        "01~02.md 미검증 단서 및 사각지대 추적"
+      ]
+    },
+    {
+      "round": 4,
+      "tier": "precision_9b",
+      "perspective": "보안 취약점 및 권한 · 입력 검증 (Qwythos-9B 정밀 전환)",
+      "mode": "iterative",
+      "focus_areas": [
+        "Fast 2B(01~03.md) 발견 사항 정밀 재검토 및 반증",
+        "XSS(innerHTML), SSRF, 경로 탐색(Path Traversal), CORS, 명령어 인젝션",
+        "Paper Signal vs Live Broker 주문 격리 우회 가능성",
+        "외부/사용자 JSON·쿼리 파라미터 검증 누락"
+      ]
+    },
+    {
+      "round": 5,
+      "tier": "precision_9b",
+      "perspective": "예외 처리 및 경계값 · 수치 안정성",
+      "mode": "iterative",
+      "focus_areas": [
+        "silent except Exception: pass 로 인한 치명적 장애 은폐",
+        "NaN/Inf/None/빈 배열/0 분할 경계값 처리",
+        "ECOS/FRED/yfinance/KIS/Toss 외부 응답 포맷 변경 시 파싱 붕괴",
+        "JSON allow_nan=False 위반 가능 경로"
+      ]
+    },
+    {
+      "round": 6,
+      "tier": "precision_9b",
+      "perspective": "동시성, 스레드 및 비동기(asyncio) 처리",
+      "mode": "iterative",
+      "focus_areas": [
+        "async def 핸들러 내부 동기 블로킹(time.sleep, urllib, sqlite, subprocess)",
+        "RLock/Lock 없는 공유 캐시·딕셔너리 동시 갱신 경합",
+        "스케줄러·백그라운드 워커 중복 실행 및 타임아웃 미처리",
+        "Windows 프로세스/콘솔 창 생성 및 PID 레이스 컨디션"
+      ]
+    },
+    {
+      "round": 7,
+      "tier": "precision_9b",
+      "perspective": "메모리, 리소스 및 데이터 일관성",
+      "mode": "iterative",
+      "focus_areas": [
+        "SQLite WAL 동시성·트랜잭션 원자성·커넥션 누수",
+        "원자적 파일 쓰기(tmp -> replace) 누락으로 인한 JSON 파일 손상 위험",
+        "단방향 레이어(apps/LIVE_LAB -> src) 위반 및 sys.path 오염",
+        "메모리 캐시 무한 증가 또는 Parquet/JSON 스키마 불일치"
+      ]
+    },
+    {
+      "round": 8,
+      "tier": "precision_9b",
+      "perspective": "버그 간 연쇄 작용 및 복합 오류",
+      "mode": "iterative",
+      "focus_areas": [
+        "수집/매크로 버그가 밸류에이션(IVIS/STFV/FX) 및 시그널에 전파되는 연쇄 경로",
+        "부분 실패 시 잘못된 0/기본값 fallback이 정상 매수·매도 판단으로 오인되는 복합 결함",
+        "기존 BUG-NNN 항목 간 blocks/triggers 연쇄 그래프 연결",
+        "모듈 간 계약(키 이름, 시간대 UTC/KST, 퍼센트 vs 소수 비율) 불일치"
+      ]
+    },
+    {
+      "round": 9,
+      "tier": "precision_9b",
+      "perspective": "기존 분석의 철저한 반증 및 미발견 영역 소탕",
+      "mode": "iterative",
+      "focus_areas": [
+        "01~08.md의 POTENTIAL 및 HIGH CONFIDENCE 항목 전부 코드 라인 대조 검증",
+        "여전히 Blind Spot으로 남은 파일·함수·예외 경로 전수 점검",
+        "오탐(FALSE POSITIVE) 확정 및 실제 버그(HIGH CONFIDENCE/CONFIRMED) 승격",
+        "10회차 최종 감사에 넘길 고위험 미해결 가설 리스트업"
+      ]
+    },
+    {
+      "round": 10,
+      "tier": "precision_9b",
+      "perspective": "전체 프로젝트 최종 독립 심층 감사",
+      "mode": "final_hunt",
+      "focus_areas": [
+        "01~09.md가 놓친 최종 구조적·복합적 고위험 결함",
+        "심각한 데이터 손상·잘못된 금융 계산·보안 사고 가능성 최종 점검",
+        "미검증 고위험 가설의 최종 판정",
+        "최종 보고서(36B-A3B) 입력용 완결 버그 원장 확정"
+      ]
+    }
+  ],
+  "final_synthesis": {
+    "tier": "synthesis_36b",
+    "perspective": "10회 독립 탐구 종합 최종 보고서 작성 (Qwen3.6-36B-A3B)"
+  }
+}

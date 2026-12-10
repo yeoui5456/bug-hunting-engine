@@ -1,0 +1,41 @@
+{
+  "engine_name": "Autonomous Deep Bug Hunting Engine",
+  "version": "2.0.0",
+  "total_rounds": 10,
+  "default_profile": "precision_first",
+  "default_target": "examples/sample_buggy_repo",
+  "include_subdirs": [],
+  "include_extensions": [".py", ".js", ".ts", ".jsx", ".tsx", ".html"],
+  "exclude_dirs": [
+    ".git",
+    ".venv",
+    "venv",
+    "node_modules",
+    "__pycache__",
+    ".pytest_cache",
+    "dist",
+    "build",
+    "data",
+    "logs",
+    "tmp",
+    "backups"
+  ],
+  "exclude_files": ["package-lock.json", "yarn.lock"],
+  "strict_isolation": {
+    "share_chat_history": false,
+    "share_cot_reasoning": false,
+    "cache_prompt": false,
+    "erase_llama_slot_between_calls": true,
+    "store_api_responses": false
+  },
+  "llama_server_exe": "/path/to/llama-server",
+  "oxlint_bin": "",
+  "jscpd_bin": "",
+  "openai_compatible": {
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "qwen2.5-coder:7b",
+    "ctx_size": 16384,
+    "request_timeout_sec": 120,
+    "max_retries": 3
+  }
+}

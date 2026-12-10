@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA // BUG-HUNTER CONSOLE (:7400)</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css?v=1" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar: Target Selection & Interactive File Tree -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-dot" id="brandStatusDot"></span>
+          <div>
+            <div class="brand-title">AURA // BUG-HUNTER</div>
+            <div class="brand-sub">10-ROUND ISOLATED ENGINE (:7400)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label">TARGET PROJECT</div>
+        <select id="presetSelect" class="ctrl-select" aria-label="Target Preset"></select>
+        <div class="path-input-row">
+          <input type="text" id="targetPathInput" class="ctrl-input mono" placeholder="/path/to/repository" />
+          <button type="button" class="btn-mini" id="btnLoadTree" title="트리 불러오기">로드</button>
+          <button type="button" class="btn-mini" id="btnBrowseDirs" title="워크스페이스 폴더 탐색">찾기</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section tree-section">
+        <div class="tree-toolbar">
+          <div class="section-label">FILE TREE SELECTION</div>
+          <span id="treeSelectedStats" class="tree-stats mono">0 files</span>
+        </div>
+        <div class="tree-actions-bar">
+          <button type="button" class="btn-chip" id="btnSelectAll">전체</button>
+          <button type="button" class="btn-chip" id="btnUnselectAll">해제</button>
+          <label class="chk-inline">
+            <input type="checkbox" id="chkShowExcluded" />
+            <span>숨김(.venv/data)</span>
+          </label>
+        </div>
+        <div id="fileTreeContainer" class="file-tree-box"></div>
+      </div>
+
+      <div class="sidebar-section run-config-box">
+        <div class="section-label">EXECUTION PARAMETERS</div>
+        <div class="param-grid">
+          <label class="param-field">
+            <span>회차 (Rounds)</span>
+            <input type="number" id="inpRounds" class="ctrl-input mono" min="1" max="10" value="10" />
+          </label>
+          <label class="param-field">
+            <span>샤드 상한</span>
+            <input type="number" id="inpShards" class="ctrl-input mono" min="1" max="60" value="12" />
+          </label>
+        </div>
+        <label class="param-field" style="margin-top:6px;">
+          <span>모델 프로파일 (Tier Profile)</span>
+          <select id="selProfile" class="ctrl-select">
+            <option value="precision_first" selected>Precision-First (R01=Fast, R02~10=Deep)</option>
+            <option value="classic_2b_3">Classic 3+7 (R01~03=Fast, R04~10=Deep)</option>
+          </select>
+        </label>
+        <label class="param-field" style="margin-top:6px;">
+          <span>LLM 백엔드 (Provider)</span>
+          <select id="selProvider" class="ctrl-select">
+            <option value="auto" selected>Auto Detect (API Key / Local GGUF)</option>
+            <option value="anthropic">Anthropic Claude API (Haiku/Sonnet)</option>
+            <option value="gemini">Google Gemini API (Flash/Pro)</option>
+            <option value="openai">OpenAI / Ollama / vLLM (/v1)</option>
+            <option value="llama">Local llama-server (GGUF)</option>
+            <option value="mock">Offline Mock (Demo)</option>
+          </select>
+        </label>
+        <label class="param-field" style="margin-top:6px;">
+          <span>모델 오버라이드 (선택)</span>
+          <input type="text" id="inpApiModel" class="ctrl-input mono" placeholder="예: claude-sonnet-4-5, gemini-2.5-pro" />
+        </label>
+        <div class="param-toggles">
+          <label class="chk-inline">
+            <input type="checkbox" id="chkFreshRun" checked />
+            <span>Fresh Run (기존 초기화)</span>
+          </label>
+          <label class="chk-inline">
+            <input type="checkbox" id="chkMockMode" />
+            <span>Offline Mock</span>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="workspace-col">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="tab-nav" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="monitor">01 // MISSION MONITOR</button>
+          <button type="button" class="tab-btn" data-tab="reports">02 // REPORT VIEWER</button>
+          <button type="button" class="tab-btn" data-tab="ledger">03 // BUG LEDGER</button>
+          <button type="button" class="tab-btn" data-tab="config">04 // TIERS &amp; CONFIG</button>
+        </div>
+
+        <div class="topbar-right">
+          <div class="status-pill" id="runnerStatusPill">IDLE · 0%</div>
+          <div class="status-pill subtle mono" id="gpuOffloadPill">GPU STANDBY</div>
+          <div class="status-pill subtle mono" id="llmPortPill">:11436 OFF</div>
+          <button type="button" class="btn-action primary" id="btnStartRun">탐구 시작</button>
+          <button type="button" class="btn-action danger" id="btnStopRun">중단</button>
+          <button type="button" class="btn-action" id="btnReportOnly" title="10회 완료 후 최종 보고서만 단독 작성">최종보고서</button>
+          <button type="button" class="btn-action" id="btnRefreshAll">새로고침</button>
+        </div>
+      </header>
+      <div class="global-progress-track" title="전체 진행률">
+        <div class="global-progress-fill" id="globalProgressFill" style="width: 0%;"></div>
+      </div>
+
+      <!-- Main Views -->
+      <main class="main-content">
+        <!-- Tab 1: Mission Monitor -->
+        <section id="tab-monitor" class="tab-panel active">
+          <!-- Live Progress & Telemetry Card -->
+          <div class="panel-card live-progress-card" id="liveProgressCard">
+            <div class="panel-header">
+              <span>LIVE EXECUTION PROGRESS</span>
+              <div class="stage-pills" id="stagePillsRow">
+                <span class="stage-pill" data-stage-group="prep">SNAPSHOT · AST</span>
+                <span class="stage-pill" data-stage-group="fast_2b">R01 (2B)</span>
+                <span class="stage-pill" data-stage-group="precision_9b">R02~10 (9B CUDA)</span>
+                <span class="stage-pill" data-stage-group="synthesis_36b">FINAL (vN)</span>
+              </div>
+            </div>
+            <div class="live-progress-body">
+              <div class="progress-head-row">
+                <div class="progress-action-txt" id="liveActionText">대기 중 — 좌측 파일 트리에서 대상을 선택하고 [탐구 시작]을 누르세요.</div>
+                <div class="progress-timers mono">
+                  <span id="liveElapsedText">ELAPSED 00:00</span>
+                  <span class="muted">·</span>
+                  <span id="liveEtaText">ETA --:--</span>
+                </div>
+              </div>
+
+              <div class="progress-dual-bars">
+                <div class="bar-block">
+                  <div class="bar-label-row mono">
+                    <span>OVERALL PROGRESS</span>
+                    <strong id="overallPctText">0.0%</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" id="overallProgressFill" style="width: 0%;"></div>
+                  </div>
+                </div>
+                <div class="bar-block">
+                  <div class="bar-label-row mono">
+                    <span id="roundBarLabel">CURRENT ROUND SHARDS</span>
+                    <strong id="shardPctText">0 / 0 (0%)</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill sub" id="roundProgressFill" style="width: 0%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="live-sub-meta">
+                <div class="active-files-wrap">
+                  <span class="muted mono">ACTIVE FILES:</span>
+                  <div id="activeFilesChips" class="file-chips-row mono"><span class="muted">--</span></div>
+                </div>
+                <div class="llm-live-wrap mono" id="llmLiveTelemetry">LLM IDLE</div>
+              </div>
+
+              <div class="gpu-telemetry-strip" id="gpuTelemetryStrip">
+                <div class="gpu-left-meta mono">
+                  <span class="badge" id="gpuOffloadModeBadge">STANDBY</span>
+                  <span id="gpuDeviceLabel" class="muted">GPU probing...</span>
+                </div>
+                <div class="gpu-vram-bar-wrap">
+                  <div class="bar-track gpu-vram-track">
+                    <div class="bar-fill vram" id="gpuVramFill" style="width: 0%;"></div>
+                  </div>
+                  <span id="gpuVramText" class="mono muted">-- / -- MB (0%)</span>
+                </div>
+                <div class="gpu-right-metrics mono muted" id="gpuHwMetrics">UTIL --% · TEMP --°C</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-lbl">ENGINE STATUS</div>
+              <div class="kpi-val mono" id="kpiStatus">IDLE</div>
+              <div class="kpi-sub" id="kpiProgressSub">Round 00 / 10</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">UNIQUE BUGS</div>
+              <div class="kpi-val mono" id="kpiBugsTotal">0</div>
+              <div class="kpi-sub mono" id="kpiBugsSev">C:0 H:0 M:0 L:0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">DEDUP &amp; REFUTED</div>
+              <div class="kpi-val mono" id="kpiDedupTotal">0</div>
+              <div class="kpi-sub mono" id="kpiFalsePosSub">FP: 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">BASELINE SNAPSHOT</div>
+              <div class="kpi-val mono" id="kpiFileCount">0 files</div>
+              <div class="kpi-sub mono truncate" id="kpiSha256">SHA-256: --</div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>10-ROUND ISOLATION &amp; 3-TIER PIPELINE RAIL</span>
+              <span class="mono muted" id="activeTierHint">2B (R01) → Qwythos-9B CUDA (R02~10) → Versioned Synthesis (v1, v2, v3)</span>
+            </div>
+            <div id="roundRailGrid" class="round-rail-grid"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>ZERO-MEMORY ISOLATION AUDIT MATRIX</span>
+              <span class="mono muted">history=0 · cache_prompt=false · CoT=stripped</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>회차</th>
+                    <th>모델 티어</th>
+                    <th>관점</th>
+                    <th>독립 Session UUID</th>
+                    <th>History</th>
+                    <th>Cache</th>
+                    <th>CoT</th>
+                    <th>신규/확장/반증</th>
+                    <th>소요(s)</th>
+                    <th>상태</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>LIVE EXECUTION LOG TAIL</span>
+              <div class="log-controls">
+                <select id="logSourceSelect" class="ctrl-select compact">
+                  <option value="console">console_run.log</option>
+                  <option value="llama_fast_2b">llama_fast_2b.log</option>
+                  <option value="llama_precision_9b">llama_precision_9b.log</option>
+                  <option value="llama_synthesis_36b">llama_synthesis_36b.log</option>
+                </select>
+              </div>
+            </div>
+            <pre id="logTailOutput" class="log-terminal mono">대기 중...</pre>
+          </div>
+        </section>
+
+        <!-- Tab 2: Report Viewer -->
+        <section id="tab-reports" class="tab-panel">
+          <div class="split-view reports-split">
+            <aside class="report-list-pane panel-card">
+              <div class="panel-header">
+                <span>INVESTIGATIONS &amp; FINAL REPORT</span>
+              </div>
+              <div id="reportListContainer" class="report-list"></div>
+            </aside>
+
+            <div class="report-reader-pane panel-card">
+              <div class="panel-header">
+                <div class="reader-title-group">
+                  <span id="readerTitle" class="mono">보고서를 선택하세요</span>
+                  <span id="readerMetaBadges" class="meta-badges"></span>
+                </div>
+                <div class="reader-actions">
+                  <button type="button" class="btn-chip active" id="btnModeRendered">Rendered</button>
+                  <button type="button" class="btn-chip" id="btnModeRaw">Raw MD</button>
+                  <button type="button" class="btn-chip" id="btnCopyMd">복사</button>
+                  <button type="button" class="btn-chip" id="btnDownloadMd">다운로드</button>
+                </div>
+              </div>
+              <div id="markdownRenderArea" class="markdown-body">
+                <div class="empty-state">좌측 목록에서 `01.md`~`10.md` 또는 `final_report.md`를 클릭해 열람하세요.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 3: Bug Ledger -->
+        <section id="tab-ledger" class="tab-panel">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>CANONICAL BUG LEDGER (`bugs/ledger.json`)</span>
+              <div class="ledger-filters">
+                <input type="search" id="ledgerSearchInput" class="ctrl-input compact" placeholder="ID, 제목, 파일, 심볼 검색..." />
+                <select id="ledgerSevFilter" class="ctrl-select compact">
+                  <option value="ALL">심각도: 전체</option>
+                  <option value="CRITICAL">CRITICAL</option>
+                  <option value="HIGH">HIGH</option>
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="LOW">LOW</option>
+                </select>
+                <select id="ledgerStatusFilter" class="ctrl-select compact">
+                  <option value="ALL">검증상태: 전체</option>
+                  <option value="CONFIRMED">CONFIRMED</option>
+                  <option value="HIGH CONFIDENCE">HIGH CONFIDENCE</option>
+                  <option value="POTENTIAL">POTENTIAL</option>
+                  <option value="FALSE POSITIVE">FALSE POSITIVE</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="ledger-split">
+              <div class="table-wrap ledger-table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>심각도</th>
+                      <th>검증상태</th>
+                      <th>제목</th>
+                      <th>위치</th>
+                      <th>회차</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ledgerTableBody"></tbody>
+                </table>
+              </div>
+              <div id="bugDetailPane" class="bug-detail-pane">
+                <div class="empty-state">버그 행을 선택하면 14개 상세 필드와 실코드 발췌·확장 이력이 표시됩니다.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 4: Tiers & Config -->
+        <section id="tab-config" class="tab-panel">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>3-TIER LOCAL MODEL READINESS &amp; ARCHITECTURE</span>
+            </div>
+            <div id="tierCardsGrid" class="tier-cards-grid"></div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>RAW ENGINE CONFIG (`engine_config.json`)</span>
+            </div>
+            <pre id="rawConfigPre" class="log-terminal mono"></pre>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Directory Browser Modal (Confined to Workspace Root) -->
+  <div id="dirBrowserModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog panel-card">
+      <div class="panel-header">
+        <span>WORKSPACE DIRECTORY BROWSER</span>
+        <button type="button" class="btn-chip" id="btnCloseDirModal">닫기</button>
+      </div>
+      <div class="modal-path-bar">
+        <button type="button" class="btn-mini" id="btnDirParent">상위 폴더</button>
+        <span id="modalCurrentPath" class="mono truncate">workspace</span>
+        <button type="button" class="btn-action primary" id="btnChooseThisDir">이 폴더 선택</button>
+      </div>
+      <div id="modalDirList" class="modal-dir-list"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/static/app.js?v=1"></script>
+</body>
+</html>
