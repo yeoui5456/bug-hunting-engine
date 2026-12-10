@@ -1,0 +1,30 @@
+# Python / Test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# Runtime scan state & generated outputs (keep repository clean of private target reports)
+reports/
+investigations/
+bugs/
+source/
+state/
+snapshot/
+logs/
+config/active_selection.json
+config/selected_paths.run.json
+config/source_manifest.json
+
+# Models & local secrets
+*.gguf
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
